@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="t d">
-  <title id="t">auto-continue — Antigravity 会话中断后自动续跑</title>
-  <desc id="d">插件名称与简介，右侧是一段真实的决策日志：连续三次续跑后达到上限放弃。</desc>
+  <title id="t">auto-continue — resumes stalled Antigravity sessions automatically</title>
+  <desc id="d">Plugin name and tagline, next to a decision log: three resumes in a row, then give-up at the limit.</desc>
   <rect width="1200" height="360" rx="24" fill="#151a28"/>
   <rect x="0.5" y="0.5" width="1199" height="359" rx="24" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
 
   <g id="title-block" transform="translate(64 0)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
     <text x="0" y="88" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" letter-spacing="3" fill="#5eead4">ANTIGRAVITY PLUGIN</text>
     <text x="0" y="156" font-size="62" font-weight="700" fill="#e6ecf8">auto-continue</text>
-    <text x="0" y="206" font-size="30" font-weight="600" fill="#e6ecf8">会话中断后，自动续跑</text>
-    <text x="0" y="254" font-size="20" fill="#8b96b3">临时错误 · 输出截断 · 只思考不回复 → 自动续跑</text>
-    <text x="0" y="286" font-size="20" fill="#8b96b3">自主循环 · 幂等护栏 · 循环守卫 · 可视化控制台</text>
+    <text x="0" y="206" font-size="30" font-weight="600" fill="#e6ecf8">Auto-resume stalled sessions</text>
+    <text x="0" y="254" font-size="20" fill="#8b96b3">Transient errors · Truncated output · Thought-only turns</text>
+    <text x="0" y="286" font-size="20" fill="#8b96b3">Autonomous loop · Idempotency guard · Loop guard · Dashboard</text>
     <text x="0" y="330" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" fill="#5b6683">hooks.json · Stop / PreInvocation / PostInvocation / SessionStart</text>
   </g>
 
@@ -28,7 +28,7 @@
 
     <g font-size="15" fill="#5b6683">
       <text x="20" y="244">maxConsecutive = 3</text>
-      <text x="356" y="244" text-anchor="end">&#8594; &#36830;&#32493; 3 &#27425;&#21518;&#25918;&#24323;</text>
+      <text x="356" y="244" text-anchor="end">&#8594; gave up after 3</text>
     </g>
   </g>
 </svg>
