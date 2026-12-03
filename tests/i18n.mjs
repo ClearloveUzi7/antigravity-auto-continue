@@ -11,6 +11,12 @@ const dyn = [...script.slice(script.indexOf("const TIME_FMT")).matchAll(/t\("([^
   .concat([...script.matchAll(/: "([^"]+)"\s*};?$/gm)].map((m) => m[1]).filter(cjk.test.bind(cjk)))
   .concat([...script.matchAll(/\[s\.\w+, "([^"]+)"\]/g)].map((m) => m[1]));
 const miss = [...staticText, ...dyn].filter((s) => !EN.has(s));
-console.log(`dict=${EN.size} static=${staticText.length} dynamic=${dyn.length} missing=${miss.length}`);
+// Runtime code after the dictionary must not contain bare Chinese literals (only t("...") calls); comments are fine.
+const body = script.slice(script.indexOf("const TIME_FMT")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/t\("[^"]*"\)/g, "").replace(/\[s\.\w+, "[^"]*"\]/g, "");
+const bare = [...body.matchAll(/"[^"\n]*[\u4e00-\u9fff][^"\n]*"|`[^`\n]*[\u4e00-\u9fff][^`\n]*`/g)].map((m) => m[0].slice(0, 80));
+const stale = [...script.matchAll(/\b\w+_ZH\b/g)].map((m) => m[0]);
+for (const m of bare) console.log("BARE (not wrapped in t()):", m);
+for (const m of stale) console.log("STALE reference:", m);
+console.log(`dict=${EN.size} static=${staticText.length} dynamic=${dyn.length} missing=${miss.length} bare=${bare.length} stale=${stale.length}`);
 for (const m of miss) console.log("MISSING:", m);
-process.exit(miss.length ? 1 : 0);
+process.exit(miss.length || bare.length || stale.length ? 1 : 0);

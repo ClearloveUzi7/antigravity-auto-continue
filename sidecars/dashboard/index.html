@@ -220,7 +220,7 @@ function render() {
 
   const st = S.stats || {};
   const keys = ["errorRetries", "maxTokenRetries", "loopTurns", "skippedPermanent", "givenUp", "offlineSuspended"];
-  $("#stats").innerHTML = keys.map((k) => `<div class="stat"><b>${st[k] || 0}</b><span>${STAT_ZH[k]}</span></div>`).join("");
+  $("#stats").innerHTML = keys.map((k) => `<div class="stat"><b>${st[k] || 0}</b><span>${t(STAT[k])}</span></div>`).join("");
 
   const tb = $("#sessions"); const hist = [];
   tb.innerHTML = S.sessions.map((s) => {
