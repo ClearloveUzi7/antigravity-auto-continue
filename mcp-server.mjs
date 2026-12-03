@@ -19,7 +19,7 @@ async function ensureRuntime() {
 
 const TOOL = {
   name: "open_auto_continue_ui",
-  description: "打开「Auto Continue 控制台」：查看自动续跑状态、今日统计、各会话模式，并修改重试/自主循环/循环守卫设置。",
+  description: "Open the Auto Continue dashboard: auto-resume status, today's stats, per-session mode, retry / autonomous-loop / loop-guard settings. / 打开「Auto Continue 控制台」：查看自动续跑状态、今日统计、各会话模式，并修改重试/自主循环/循环守卫设置。",
   inputSchema: { type: "object", properties: {}, additionalProperties: false },
   annotations: { readOnlyHint: false },
   _meta: { ui: { resourceUri: RESOURCE_URI, visibility: ["app", "model"] } },
@@ -30,7 +30,7 @@ function frameHtml(rt) {
   return `<!doctype html><html><head><meta charset="utf-8"><title>Auto Continue 控制台</title>
 <style>html,body{margin:0;height:100%;background:#0f1320;color:#e6ecf8;font-family:system-ui,"Microsoft YaHei",sans-serif}
 #f{width:100%;height:100%;border:0;display:block}#e{display:${url ? "none" : "flex"};height:100%;align-items:center;justify-content:center;padding:24px;text-align:center}</style></head>
-<body><iframe id="f" src="${url}" ${url ? "" : "hidden"}></iframe><div id="e">控制台服务尚未启动。<br/>请在会话右上角「+」菜单打开一次 <b>Auto Continue</b> 面板，再重试本工具。</div></body></html>`;
+<body><iframe id="f" src="${url}" ${url ? "" : "hidden"}></iframe><div id="e"><b>Dashboard service is not running.</b><br/>Open the <b>Auto Continue</b> panel once from the "+" menu at the top right of the conversation, then retry.<br/><br/><b>控制台服务尚未启动。</b><br/>请在会话右上角「+」菜单打开一次 <b>Auto Continue</b> 面板，再重试本工具。</div></body></html>`;
 }
 
 function send(id, result) {
@@ -59,10 +59,10 @@ process.stdin.on("data", (c) => {
     inflight++;
     try {
       switch (method) {
-        case "initialize": send(id, { protocolVersion: params?.protocolVersion || "2024-11-05", capabilities: { tools: {}, resources: {} }, serverInfo: { name: PLUGIN_ID, version: "0.3.0" } }); break;
+        case "initialize": send(id, { protocolVersion: params?.protocolVersion || "2024-11-05", capabilities: { tools: {}, resources: {} }, serverInfo: { name: PLUGIN_ID, version: "0.3.1" } }); break;
         case "ping": send(id, {}); break;
         case "tools/list": send(id, { tools: [TOOL] }); break;
-        case "resources/list": send(id, { resources: [{ uri: RESOURCE_URI, name: "Auto Continue 控制台", description: "全页嵌入 Auto Continue 控制台", mimeType: "text/html;profile=mcp-app", _meta: { ui: { prefersBorder: false } } }] }); break;
+        case "resources/list": send(id, { resources: [{ uri: RESOURCE_URI, name: "Auto Continue Console", description: "Full-page embedded Auto Continue dashboard / 全页嵌入 Auto Continue 控制台", mimeType: "text/html;profile=mcp-app", _meta: { ui: { prefersBorder: false } } }] }); break;
         case "resources/read":
           if (params?.uri === RESOURCE_URI) ensureRuntime().then((rt) => send(id, { contents: [{ uri: RESOURCE_URI, mimeType: "text/html;profile=mcp-app", text: frameHtml(rt) }] }));
           else fail(id, -32602, `Unknown resource: ${params?.uri}`);
@@ -70,7 +70,7 @@ process.stdin.on("data", (c) => {
         case "tools/call": {
           if (params?.name !== TOOL.name) { fail(id, -32602, `Unknown tool: ${params?.name}`); break; }
           ensureRuntime().then((rt) => send(id, {
-            content: [{ type: "text", text: rt.alive ? `已打开「Auto Continue 控制台」（${rt.url}）。` : "控制台服务启动失败：请手动在会话「+」菜单打开 Auto Continue 面板。" }],
+            content: [{ type: "text", text: rt.alive ? `Opened the Auto Continue dashboard (${rt.url}). / 已打开「Auto Continue 控制台」（${rt.url}）。` : "Dashboard service failed to start. Open the Auto Continue panel from the + menu manually. / 控制台服务启动失败：请手动在会话「+」菜单打开 Auto Continue 面板。" }],
             structuredContent: { pluginId: PLUGIN_ID, url: rt.url, port: rt.port, alive: rt.alive },
             isError: !rt.alive,
           }));

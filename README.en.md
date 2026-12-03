@@ -29,6 +29,7 @@
 - Idempotency guard: tells the model whether the previous tool call finished.
 - Loop guard: warns when the same tool or text repeats.
 - Dashboard (native side pane, MCP tool, optional toolbar button); the service starts itself.
+- Bilingual UI: the dashboard follows your system language (English or Chinese) and has a manual switch in the top-right corner.
 
 ## Install
 
