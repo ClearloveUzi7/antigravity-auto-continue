@@ -1,0 +1,11 @@
+# runtime backups written by the dashboard before saving config
+config.json.bak
+
+# runtime state lives outside the repo (~/.gemini/antigravity/plugin_data/auto-continue)
+*.log
+.spawn.lock
+state.json
+
+node_modules/
+.DS_Store
+Thumbs.db

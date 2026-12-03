@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "auto-continue": {
+      "command": "node",
+      "args": ["./mcp-server.mjs"],
+      "tools": {
+        "open_auto_continue_ui": { "eager": true }
+      }
+    }
+  }
+}

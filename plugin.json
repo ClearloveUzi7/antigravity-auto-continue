@@ -1,0 +1,15 @@
+{
+  "name": "auto-continue",
+  "displayName": "Auto Continue",
+  "version": "0.3.1",
+  "description": "会话因临时错误、输出截断或无可见输出而中断时自动续跑；支持自主循环、幂等护栏与循环守卫。附控制台面板（状态/统计/会话模式/设置）。移植自 dsh-auto-continue。",
+  "author": { "name": "ClearloveUzi7", "url": "https://github.com/ClearloveUzi7" },
+  "homepage": "https://github.com/ClearloveUzi7/antigravity-auto-continue",
+  "repository": { "type": "git", "url": "https://github.com/ClearloveUzi7/antigravity-auto-continue" },
+  "license": "MIT",
+  "suggestedPrompts": [
+    "/auto-continue status",
+    "/auto-continue loop",
+    "/auto-continue off"
+  ]
+}

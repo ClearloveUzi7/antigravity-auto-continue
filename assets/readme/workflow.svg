@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="332" viewBox="0 0 1200 332" role="img" aria-labelledby="t d">
+  <title id="t">auto-continue 工作流程：四个生命周期钩子围绕模型回合，Stop 钩子决定是否续跑</title>
+  <desc id="d">SessionStart、PreInvocation、模型回合、PostInvocation、Stop 依次执行；Stop 判定需要续跑时返回 continue，回到模型回合。临时错误续跑，永久错误跳过，用户取消不干预。</desc>
+  <rect width="1200" height="332" rx="24" fill="#151a28"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6683"/></marker>
+      <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5eead4"/></marker>
+    </defs>
+
+    <g stroke="#5b6683" stroke-width="2" fill="none" marker-end="url(#ar)">
+      <line x1="226" y1="100" x2="266" y2="100"/>
+      <line x1="450" y1="100" x2="490" y2="100"/>
+      <line x1="674" y1="100" x2="714" y2="100"/>
+      <line x1="898" y1="100" x2="938" y2="100"/>
+    </g>
+
+    <g id="nodes">
+      <g transform="translate(48 64)"><rect width="178" height="72" rx="12" fill="#0f1320" stroke="#ffffff" stroke-opacity="0.14"/><text x="16" y="31" font-size="19" font-weight="700" fill="#e6ecf8">SessionStart</text><text x="16" y="56" font-size="16" fill="#8b96b3">拉起控制台服务</text></g>
+      <g transform="translate(272 64)"><rect width="178" height="72" rx="12" fill="#0f1320" stroke="#ffffff" stroke-opacity="0.14"/><text x="16" y="31" font-size="19" font-weight="700" fill="#e6ecf8">PreInvocation</text><text x="16" y="56" font-size="16" fill="#8b96b3">会话命令 · 状态提示</text></g>
+      <g transform="translate(496 64)"><rect width="178" height="72" rx="12" fill="#0f1320" stroke="#5eead4" stroke-opacity="0.7"/><text x="16" y="31" font-size="19" font-weight="700" fill="#e6ecf8">&#27169;&#22411;&#22238;&#21512;</text><text x="16" y="56" font-size="16" fill="#8b96b3">&#27169;&#22411;&#25191;&#34892;&#19968;&#27493;</text></g>
+      <g transform="translate(720 64)"><rect width="178" height="72" rx="12" fill="#0f1320" stroke="#ffffff" stroke-opacity="0.14"/><text x="16" y="31" font-size="19" font-weight="700" fill="#e6ecf8">PostInvocation</text><text x="16" y="56" font-size="16" fill="#8b96b3">&#24490;&#29615;&#23432;&#21355;</text></g>
+      <g transform="translate(944 64)"><rect width="178" height="72" rx="12" fill="#0f1320" stroke="#ffffff" stroke-opacity="0.14"/><text x="16" y="31" font-size="19" font-weight="700" fill="#e6ecf8">Stop</text><text x="16" y="56" font-size="16" fill="#8b96b3">&#21028;&#23450;&#26159;&#21542;&#32493;&#36305;</text></g>
+    </g>
+
+    <path d="M1033 136 V176 H585 V144" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-opacity="0.9" marker-end="url(#ar2)"/>
+    <text x="809" y="168" text-anchor="middle" font-size="18" fill="#5eead4">Stop &#36820;&#22238; continue &#8594; &#27880;&#20837;&#32493;&#36305;&#28040;&#24687;&#65292;&#20174;&#20013;&#26029;&#22788;&#32487;&#32493;</text>
+
+    <g id="outcomes" font-size="18">
+      <g transform="translate(48 236)"><rect width="352" height="48" rx="24" fill="#5eead4" fill-opacity="0.1"/><text x="176" y="30" text-anchor="middle" fill="#5eead4">&#20020;&#26102;&#38169;&#35823; / &#36229;&#38480; / &#38745;&#40664;&#22238;&#21512; &#8594; &#32493;&#36305;</text></g>
+      <g transform="translate(424 236)"><rect width="352" height="48" rx="24" fill="#fbbf24" fill-opacity="0.1"/><text x="176" y="30" text-anchor="middle" fill="#fbbf24">&#27704;&#20037;&#38169;&#35823; 401 · 403 &#8594; &#36339;&#36807;</text></g>
+      <g transform="translate(800 236)"><rect width="352" height="48" rx="24" fill="#8b96b3" fill-opacity="0.12"/><text x="176" y="30" text-anchor="middle" fill="#b4bdd4">&#29992;&#25143;&#21462;&#28040; / &#27491;&#24120;&#23436;&#25104; &#8594; &#19981;&#24178;&#39044;</text></g>
+    </g>
+  </g>
+</svg>

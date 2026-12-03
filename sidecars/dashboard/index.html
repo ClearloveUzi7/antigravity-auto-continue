@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Auto Continue 控制台</title>
+<style>
+  :root{--bg:#0f1320;--fg:#e6ecf8;--muted:#8b95a7;--card:#161b2b;--border:#262d40;--primary:#6ea8fe;--ok:#3ddc97;--warn:#f5b544;--err:#ff6b6b;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  :root[data-theme="light"]{--bg:#f6f7fb;--fg:#1a1f2e;--muted:#6b7280;--card:#ffffff;--border:#e3e6ee;--primary:#2563eb;--ok:#059669;--warn:#d97706;--err:#dc2626}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--font)}
+  body{padding:12px}
+  h1{font-size:16px;margin:0 0 4px}
+  h2{font-size:13px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .sub{color:var(--muted);font-size:12px;word-break:break-all}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:10px}
+  .stat{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+  .stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+  .stat span{font-size:12px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{color:var(--muted);font-weight:500;font-size:12px}
+  code,pre{font-family:ui-monospace,Consolas,"SFMono-Regular",monospace;font-size:12px}
+  pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;max-height:260px;overflow:auto;margin:0;white-space:pre-wrap;word-break:break-all}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;border:1px solid var(--border)}
+  .pill.on{border-color:var(--ok);color:var(--ok)} .pill.off{border-color:var(--err);color:var(--err)} .pill.loop{border-color:var(--warn);color:var(--warn)} .pill.def{color:var(--muted)}
+  button,select,input[type=number],input[type=text]{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:5px 10px}
+  button{cursor:pointer} button:hover{border-color:var(--primary)} button.danger:hover{border-color:var(--err);color:var(--err)} button.primary{border-color:var(--primary);color:var(--primary)}
+  select,input{padding:4px 8px} input[type=number]{width:110px} input[type=text]{width:100%}
+  label.chk{display:flex;align-items:center;gap:8px;cursor:pointer}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px}
+  .field{display:flex;flex-direction:column;gap:3px}
+  .field small{color:var(--muted);font-size:11px}
+  .field.wide{grid-column:1/-1}
+  textarea{font:12px/1.45 ui-monospace,Consolas,monospace;color:inherit;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:6px 8px;width:100%;min-height:54px;resize:vertical}
+  .toast{position:fixed;bottom:16px;right:16px;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 14px;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+  .tabs{display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--border)}
+  .tab{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);padding:6px 12px}
+  .tab.active{color:var(--fg);border-bottom-color:var(--primary)}
+  .muted{color:var(--muted)} .empty{color:var(--muted);font-size:13px;padding:8px 0}
+  .hist{font-size:12px;color:var(--muted)} .hist div{padding:1px 0}
+  /* 窄面板：细滚动条，跟应用暗色主题一致 */
+  *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+  ::-webkit-scrollbar{width:8px;height:8px} ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:4px} ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.3)}
+  :root[data-theme="light"]{scrollbar-color:rgba(0,0,0,.25) transparent}
+  :root[data-theme="light"] ::-webkit-scrollbar-thumb{background:rgba(0,0,0,.25)}
+  /* 会话列表：每行一张小卡，不挤成 7 列 */
+  .sess{display:flex;flex-direction:column;gap:8px}
+  .sess-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px}
+  .sess-main{min-width:0;flex:1 1 auto}
+  .sess-title{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sess-sub{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sess-side{display:flex;align-items:center;gap:8px;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end}
+  .sess-side select{padding:3px 6px;font-size:12px}
+  .sess-side button{padding:3px 8px;font-size:12px}
+  .sess-nums{display:flex;gap:8px;font-size:12px;font-variant-numeric:tabular-nums}
+  .sess-nums .num i{font-style:normal;color:var(--muted);font-size:11px;margin-left:1px}
+  @media (max-width:420px){.sess-row{flex-direction:column;align-items:stretch}.sess-side{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head">
+    <div>
+      <h1>Auto Continue 控制台</h1>
+      <div class="sub" id="paths">加载中…</div>
+    </div>
+    <div class="row">
+      <span id="statusPill" class="pill def">…</span>
+      <button id="toggleBtn">全局开关</button>
+      <button id="resetStats" class="danger">清零统计</button>
+      <button id="refresh">刷新</button>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="sessions">会话</button>
+  <button class="tab" data-tab="settings">设置</button>
+  <button class="tab" data-tab="log">日志</button>
+</div>
+
+<div id="tab-sessions" class="card">
+  <h2>会话</h2>
+  <div id="sessions" class="sess"></div>
+  <div class="empty" id="sessionsEmpty">还没有会话记录。遇到一次错误续跑或输入 /auto-continue 命令后会出现在这里。</div>
+  <h2 style="margin-top:14px">最近记录</h2>
+  <div class="hist" id="history"></div>
+</div>
+
+<div id="tab-settings" class="card" hidden>
+  <h2>常规</h2>
+  <div class="grid">
+    <label class="chk"><input type="checkbox" data-k="resumeSilentTurns"> 续跑无输出回合（只有思考）</label>
+    <label class="chk"><input type="checkbox" data-k="resumeCompletedTurns"> 默认会话模式 = 自主循环</label>
+    <label class="chk"><input type="checkbox" data-k="guardTools"> 幂等护栏</label>
+    <label class="chk"><input type="checkbox" data-k="loopGuard"> 循环守卫</label>
+    <label class="chk"><input type="checkbox" data-k="injectSessionHint"> 新会话注入说明</label>
+    <label class="chk"><input type="checkbox" data-k="verbose"> 写日志</label>
+    <label class="field">自主循环轮数上限 (0 不限)<input type="number" data-k="loopMaxIterations" min="0"></label>
+    <label class="field wide">自主循环完成标记（模型单独一行写出时停止）<input type="text" data-k="loopStopMarker" placeholder="<<<TASK COMPLETE>>>"></label>
+  </div>
+  <h2 style="margin-top:14px">重试策略</h2>
+  <div class="grid">
+    <label class="field">宽限期 ms<input type="number" data-k="graceMs" min="0"></label>
+    <label class="field">冷却时间 ms<input type="number" data-k="cooldownMs" min="0"></label>
+    <label class="field">最大连续次数<input type="number" data-k="maxConsecutive" min="1"></label>
+    <label class="field">退避系数<input type="number" data-k="backoffFactor" min="1" step="0.5"></label>
+    <label class="field">最大退避间隔 ms<input type="number" data-k="backoffMaxMs" min="1000"></label>
+    <label class="field">单次钩子等待预算 ms<input type="number" data-k="hookBudgetMs" min="0"></label>
+    <label class="chk"><input type="checkbox" data-k="classify"> 只重试临时性错误</label>
+    <label class="chk"><input type="checkbox" data-k="pauseWhenOffline"> 断网时挂起</label>
+    <label class="field">断网复检间隔 ms<input type="number" data-k="offlineCheckMs" min="1000"></label>
+    <label class="field wide">自定义可重试错误片段（每行一个，子串匹配）<textarea data-k="retryableErrorPatterns" placeholder="Upstream rejected the request as invalid"></textarea></label>
+  </div>
+  <h2 style="margin-top:14px">循环守卫阈值</h2>
+  <div class="grid">
+    <label class="field">同工具同结果连续 N 次<input type="number" data-k="loopToolRepeat" min="2"></label>
+    <label class="field">相同文本连续 N 次<input type="number" data-k="loopRepeatText" min="2"></label>
+    <label class="field">两次提醒间隔步数<input type="number" data-k="loopGuardRewarnAfter" min="1"></label>
+  </div>
+  <h2 style="margin-top:14px">继续文本（占位符 {code} {status} {message} {errorCount} {tool} {result} {marker}）</h2>
+  <div class="grid">
+    <label class="field wide">错误续跑<textarea data-k="continueText"></textarea></label>
+    <label class="field wide">超限续跑<textarea data-k="continueTextMaxTokens"></textarea></label>
+    <label class="field wide">无输出续跑<textarea data-k="continueTextSilent"></textarea></label>
+    <label class="field wide">自主循环续跑<textarea data-k="continueTextLoop"></textarea></label>
+    <label class="field wide">循环守卫提示（工具）<textarea data-k="loopText"></textarea></label>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button id="save" class="primary">保存设置</button>
+    <button id="discard">放弃修改</button>
+    <button id="resetAll" class="danger">全部恢复默认</button>
+    <span class="muted" id="dirty" style="font-size:12px"></span>
+  </div>
+</div>
+
+<div id="tab-log" class="card" hidden>
+  <h2>决策日志（最新在前）</h2>
+  <pre id="log"></pre>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+let S = null, timer = null;
+const MODE_ZH = { default: "跟随默认", off: "关闭", loop: "自主循环" };
+const STAT_ZH = { errorRetries: "错误续跑", maxTokenRetries: "超限续跑", loopTurns: "循环轮次", skippedPermanent: "跳过永久错误", givenUp: "放弃", offlineSuspended: "断网挂起", loopStoppedByMarker: "标记停机", loopCapReached: "轮数上限" };
+const TIME_FMT = (t) => (t ? new Date(t).toLocaleString(undefined, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
+
+async function api(p, body) {
+  const r = await fetch(p, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json();
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+}
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 1800); }
+
+function render() {
+  const c = S.config;
+  $("#paths").textContent = `配置 ${S.configPath} · 数据 ${S.dataDir}`;
+  const pill = $("#statusPill");
+  pill.textContent = c.enabled ? "运行中" : "已暂停";
+  pill.className = "pill " + (c.enabled ? "on" : "off");
+  $("#toggleBtn").textContent = c.enabled ? "暂停" : "启用";
+
+  const st = S.stats || {};
+  const keys = ["errorRetries", "maxTokenRetries", "loopTurns", "skippedPermanent", "givenUp", "offlineSuspended"];
+  $("#stats").innerHTML = keys.map((k) => `<div class="stat"><b>${st[k] || 0}</b><span>${STAT_ZH[k]}</span></div>`).join("");
+
+  const tb = $("#sessions"); const hist = [];
+  tb.innerHTML = S.sessions.map((s) => {
+    (s.history || []).forEach((h) => hist.push(`<div>${TIME_FMT(h.t).slice(5)} · ${esc(h.event)} ${esc(h.detail || "")}</div>`));
+    const cls = s.mode === "off" ? "off" : s.mode === "loop" ? "loop" : "def";
+    const name = s.title && s.title.trim() ? esc(s.title.trim()) : `<span class="muted">（无标题）</span>`;
+    const nums = [[s.count, "续跑"], [s.loopCount, "循环"], [s.loopWarnings, "守卫"]].filter(([v]) => v > 0).map(([v, l]) => `<span class="num">${v} <i>${l}</i></span>`).join("") || `<span class="muted" style="font-size:12px">无续跑</span>`;
+    return `<div class="sess-row">
+      <div class="sess-main">
+        <div class="sess-title" title="${esc(s.id)}">${name}</div>
+        <div class="sess-sub"><code>${esc(s.id.slice(0, 8))}</code> · ${TIME_FMT(s.lastContinueAt)}</div>
+      </div>
+      <div class="sess-side">
+        <span class="pill ${cls}">${MODE_ZH[s.mode]}</span>
+        <select data-mode="${esc(s.id)}">
+          ${Object.entries(MODE_ZH).map(([k, v]) => `<option value="${k}" ${k === s.mode ? "selected" : ""}>${v}</option>`).join("")}</select>
+        <div class="sess-nums">${nums}</div>
+        <button data-reset="${esc(s.id)}" title="清零本会话计数">清零</button>
+      </div>
+    </div>`;
+  }).join("");
+  $("#sessionsEmpty").hidden = S.sessions.length > 0;
+  $("#history").innerHTML = hist.join("") || '<span class="muted">暂无</span>';
+  $("#log").textContent = (S.log || []).join("\n") || "（空）";
+  $$("[data-mode]").forEach((el) => el.onchange = () => api("/api/mode", { conversationId: el.dataset.mode, mode: el.value }).then((j) => { S = j.state; render(); toast("已切换"); }).catch((e) => toast(e.message)));
+  $$("[data-reset]").forEach((el) => el.onclick = () => api("/api/session/reset", { conversationId: el.dataset.reset }).then((j) => { S = j.state; render(); }).catch((e) => toast(e.message)));
+}
+
+function fillForm() {
+  const c = S.config;
+  $$("[data-k]").forEach((el) => {
+    const k = el.dataset.k;
+    if (el.type === "checkbox") el.checked = !!c[k]; else el.value = c[k] ?? "";
+  });
+  $("#dirty").textContent = "";
+}
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m])); }
+
+async function refresh() { S = await api("/api/state"); render(); fillForm(); }
+
+$$(".tab").forEach((b) => b.onclick = () => {
+  $$(".tab").forEach((x) => x.classList.toggle("active", x === b));
+  ["sessions", "settings", "log"].forEach((t) => $("#tab-" + t).hidden = t !== b.dataset.tab);
+});
+$$("[data-k]").forEach((el) => el.addEventListener("input", () => { $("#dirty").textContent = "有未保存的修改"; }));
+$("#save").onclick = async () => {
+  const patch = {};
+  $$("[data-k]").forEach((el) => { const k = el.dataset.k; patch[k] = el.type === "checkbox" ? el.checked : (typeof S.config[k] === "number" ? Number(el.value) : el.value); });
+  try { const j = await api("/api/config", patch); S = j.state; render(); fillForm(); toast(j.changed ? "已保存" : "无变化"); } catch (e) { toast(e.message); }
+};
+$("#discard").onclick = () => { fillForm(); toast("已还原"); };
+$("#resetAll").onclick = async () => { if (!confirm("删除 config.json 中的全部覆盖值，恢复默认？")) return; const j = await api("/api/config/reset", {}); S = j.state; render(); fillForm(); toast("已恢复默认"); };
+$("#toggleBtn").onclick = async () => { const j = await api("/api/toggle", {}); S = j.state; render(); toast(S.config.enabled ? "已启用" : "已暂停"); };
+$("#resetStats").onclick = async () => { const j = await api("/api/stats/reset", {}); S = j.state; render(); toast("已清零"); };
+$("#refresh").onclick = () => refresh().catch((e) => toast(e.message));
+
+refresh().catch((e) => toast("加载失败: " + e.message));
+timer = setInterval(() => { if ($("#tab-settings").hidden) refresh().catch(() => {}); }, 5000);
+</script>
+</body>
+</html>
