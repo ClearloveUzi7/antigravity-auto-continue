@@ -1,18 +1,16 @@
 <p align="center">
-  <img src="./assets/readme/hero.zh.svg" width="100%" alt="auto-continue：Antigravity 插件，对话卡住或报错中断时自动帮你续上">
+  <img src="./assets/readme/hero.zh.svg" width="100%" alt="AGY-Auto-Continue（反重力自动续跑）：Antigravity 插件，对话卡住或报错中断时自动帮你续上">
 </p>
 
 <p align="center">
   <a href="./README.md"><img src="https://img.shields.io/badge/English-homepage-e6ecf8?labelColor=151a28" alt="English README"></a>
   <a href="https://github.com/ClearloveUzi7/antigravity-auto-continue/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-5eead4?labelColor=151a28" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/version-0.3.1-5eead4?labelColor=151a28" alt="Version 0.3.1">
+  <img src="https://img.shields.io/badge/version-0.10.0-5eead4?labelColor=151a28" alt="Version 0.10.0">
   <img src="https://img.shields.io/badge/node.js-%E2%89%A522-5eead4?labelColor=151a28" alt="Node.js ≥ 22">
   <img src="https://img.shields.io/badge/dependencies-0-5eead4?labelColor=151a28" alt="Zero dependencies">
 </p>
 
-**让 AI 帮你跑一个长任务时，它经常跑到一半突然停住**——可能是网络抖了一下、服务器临时报错、字数超了被截断，或者它只顾着在后台“想”，半天不回你话。以前你只能守在电脑前，发现停了就手动敲一句“继续”。
-
-`auto-continue` 就是替你干这件事的：**发现对话意外卡住，它会自动替你发一句“继续”**；如果是你主动点了停止、密码/密钥填错这种硬性错误，或者任务本来就正常做完了，它就不会乱插手。
+**AGY-Auto-Continue（反重力自动续跑）** —— 让 AI 帮你跑一个长任务时，它经常跑到一半突然停住：可能是网络抖了一下、服务器临时报错、字数超了被截断，或者它只顾着在后台“想”，半天不回你话。以前你只能守在电脑前，发现停了就手动敲一句“继续”。这个插件就是替你干这件事的：**发现对话意外卡住，它自动替你补一句“继续”**；而如果是你主动点了停止、密钥/配置填错这种硬性错误，或者任务本来就正常做完了，它就不会乱插手。
 
 **English**: Auto-resumes stalled Antigravity sessions after transient errors, truncated output, or thought-only turns. See the **[English README](./README.md)**.
 
@@ -22,11 +20,23 @@
   <img src="./assets/readme/workflow.zh.svg" width="100%" alt="工作流程：模型每跑完一轮就检查一次，意外中断就自动续跑，硬性错误跳过，你手动点停或正常完成就不干预">
 </p>
 
+## 这次改进了什么（人话版）
+
+一句话：**装上就不用管——AI 跑长任务中途卡住，它替你补“继续”；同时，只有你划定的项目/会话才会被自动“点头放行”，而且是“只读白名单 + 每次仅一次”，危险操作绝不自动放过。**
+
+- **`↻` 按钮不再随升级消失**：以前是把一段脚本拼进 `app.asar` 硬塞进去的，软件一更新、或换了自定义模型，按钮就没了。现在改成**运行时通过 CDP 注入**——不动 `app.asar`、升级不丢、任意模型（含别人挂的自定义模型）都能显示。
+- **自动点“允许”更精准、更安全**：可以按“项目区”，甚至细化到“单个会话”决定要不要自动放行；没勾的地方一律照常弹卡。只放行固定的只读小工具，且**每个请求只放行一次**。
+- **放行清单能自己改，但危险工具死拦**：面板里可增删白名单；终端 / 文件写入 / Git / 钩子 / 密钥类工具，**即使写进白名单也照样拒绝**。
+- **断网不白等、报错不狂刷**：断网时自动挂起、不浪费重试次数；出错时按 20→40→80 秒逐次退避，默认最多 3 次。
+- **面板更好用**：项目可以展开看到它下面的具体会话、会话能搜索、界面中英双语。
+
+**目的**：装完就忘掉它——长任务自己往下走，不用你盯着；同时绝不偷偷替你放行有风险的操作。
+
 ## 长什么样
 
 | 输入框旁边的 `↻` 小按钮 | 控制面板 |
 | --- | --- |
-| <img src="./assets/readme/toolbar.png" alt="输入框底部工具栏里的 ↻ 按钮"> | <img src="./assets/readme/dashboard.zh.png" alt="Auto Continue 控制面板：运行状态、今日统计、会话列表、最近记录"> |
+| <img src="./assets/readme/toolbar.png" alt="输入框底部工具栏里的 ↻ 按钮"> | <img src="./assets/readme/dashboard.zh.png" alt="AGY-Auto-Continue 控制面板：运行状态、今日统计、会话列表、最近记录"> |
 
 控制面板每 5 秒自动刷新。你可以一眼看到今天自动续了多少次、每个聊天窗口现在是什么状态，也能随时点按钮暂停或改设置。
 
@@ -35,10 +45,12 @@
 - **网络抽风、报错了自动接着跑**：遇到超时、断连、服务器繁忙（5xx / 429）等临时故障，自动接着干；要是密钥错了（401 / 403）这种改了配置才能好的问题，它不会傻等死磕。
 - **字数超了被截断时接着写**：AI 写代码或长文章写到一半被系统截断，自动让它从断点往下接，不重头来过。
 - **AI“光想不说”时推它一把**：有时候 AI 只输出了一堆思考过程，画面上什么都没给你，插件会提醒它把话说出来或继续干活。
-- **越错越慢、最多试 3 次**：不会一秒钟疯狂重试把账号刷爆——连续出错时会间隔 20 秒、40 秒、80 秒再试，默认连续 3 次还不行就停手；只要你自己在框里发了一句话，计数立刻清零。
+- **越错越慢、最多试 3 次**：不会一秒钟疯狂重试把服务器刷爆——连续出错时会间隔 20 秒、40 秒、80 秒再试，默认连续 3 次还不行就停手；只要你自己在框里发了一句话，计数立刻清零。
 - **断网了先等着**：电脑没网时它会自动挂起，不白白浪费重试次数，等网好了再继续。
 - **挂机连轴转模式**：想让 AI 做完一轮后不用你催、自己接着做下一轮，在聊天框发一句 `/auto-continue loop` 就行；设好结束暗号后，它做完整个大任务就会自己停下来。
 - **防重复、防死循环**：续跑时会自动带上一句提醒，告诉 AI“刚才那一步已经做完/可能没做完”，避免重复删改；如果 AI 一直原地打转做同一件事，也会提醒它换个思路。
+- **自动放行权限卡（可选，按项目区/会话）**：只在你勾选的项目（或单个会话）里，对固定的只读小工具自动点“允许”，且**每个请求仅一次**；文件 / 终端 / Git / 钩子 / 密钥类操作**永不**自动放行。项目列表只显示有活动会话的项目，已归档的自动隐藏。
+- **放行清单可自己改**：面板里能增删白名单；危险工具即使被写进去也会被硬拒（引擎 → 调度 → 放行器三层拦截）。
 - **中英文面板**：控制面板会自动跟着你系统的语言走（中文系统显示中文，英文系统显示英文），右上角还有个 `EN / 中` 按钮可以随时切换。
 
 ## 怎么安装
@@ -88,28 +100,29 @@ git clone https://github.com/ClearloveUzi7/antigravity-auto-continue \
 
 控制面板会在后台自己启动，不用你提前开黑窗口。想看它的时候有三种方式：
 
-1. **点输入框下面的 `↻` 按钮**（需按下一节安装按钮）：点一下直接在软件右下角弹出小窗口，能拖动，按 `Esc` 关掉。
-2. **点聊天窗口右上角的 `+` 菜单 → Auto Continue**：直接在软件侧边栏里打开。
-3. **直接跟 AI 说**：“帮我打开 Auto Continue 控制台”（它会调用 `open_auto_continue_ui` 工具帮你弹出来）。
+1. **点输入框旁的 `↻` 按钮**：点一下直接在软件右下角弹出小窗口，能拖动，按 `Esc` 关掉。
+2. **点聊天窗口右上角的 `+` 菜单 → AGY-Auto-Continue**：直接在软件侧边栏里打开。
+3. **直接跟 AI 说**：“帮我打开 AGY-Auto-Continue 控制台”（它会调用 `open_auto_continue_ui` 工具帮你弹出来）。
 
-## 在输入框旁边加上 `↻` 按钮（可选）
+## `↻` 按钮（运行时注入，不再改 app.asar）
 
-如果只需要上面第 2、3 种打开面板的方式，**这一步可以完全跳过**。
+旧版本是靠把一段脚本拼进 `app.asar`、还依赖 `azure-orbit` 补丁来塞入这个按钮的——**这套做法已经废弃**。0.10.0 起，按钮改为**运行时通过 CDP（Chrome DevTools 协议）注入**，所以：
 
-因为 Antigravity 官方插件接口没有开放输入框工具栏的位置，这个 `↻` 按钮是通过给软件界面加一段小脚本放上去的（目前需要本机已经装过 `azure-orbit` 补丁才能挂载）。
+- 不再碰 `app.asar`，**Antigravity 升级后也不会丢**，不用重打包、不用每次重装。
+- 靠模型选择器的 `aria-label`（`Select model, …`）来定位，而不是写死的模型名清单，所以**任何模型都能显示**，包括别人挂的自定义模型。
+- 换页、React 重渲染后会自动补回来，用着用着不会突然消失。
 
-安装步骤：
+**一次性准备**（只是为了让插件能通过 CDP 连上软件）：运行一次安装脚本，给 Antigravity 快捷方式补上调试端口参数。
 
-1. 打开插件目录里的 `toolbar` 文件夹，双击运行 **`install-toolbar-button.cmd`**。
-2. 看到黑窗口提示后，把 **Antigravity 彻底关掉**。
-3. 黑窗口会自动完成安装，并重新打开 Antigravity。
-4. 打开后，输入框左下角、选模型的按钮旁边就会多出一个 `↻` 图标。
+```bash
+node scripts/install.mjs
+```
 
-想撤回的话也很简单：安装前自动备份了原文件（`azure-orbit/runtime/dist/customPreload.js.bak-auto-continue`），覆盖回去再重新运行打包即可。
+之后照常用就行。万一按钮没出来，另外两种打开面板的方式（侧边栏 / 让 AI 调工具）照样能用，`node scripts/doctor.mjs` 会告诉你哪一步没对上。
 
 ## 常用设置说明
 
-插件目录里的 `config.json` 存着所有设置，**更推荐直接在控制面板的「设置」页点选修改**，点保存会自动把旧配置备份成 `config.json.bak`，不怕改坏。
+插件目录里的 `config.json` 存着所有设置，**更推荐直接在控制面板的「设置」页点选修改**，点保存会自动把旧配置备份成 `config.json.bak`，不怕改坏。仓库里给了一份干净的起点 [`config.example.json`](./config.example.json)；完整默认参数见 [`lib/engine.mjs`](./lib/engine.mjs) 里的 `DEFAULT_CONFIG`。
 
 | 设置项 | 默认值 | 用人话解释 |
 | --- | --- | --- |
@@ -124,17 +137,17 @@ git clone https://github.com/ClearloveUzi7/antigravity-auto-continue \
 | `classify` | `true` | 是否区分临时故障和硬性错误（建议开着） |
 | `pauseWhenOffline` | `true` | 电脑断网时暂停等待，不白白消耗重试次数 |
 | `guardTools` / `loopGuard` | `true` / `true` | 防重复执行护栏 / 防原地打转提醒 |
+| `autoConfirm` / `autoConfirmMode` | `true` / `selected` | 是否自动点“允许”；`selected` = 只放行你勾选的项目/会话 |
+| `autoConfirmTools` | 6 个只读工具 | 放行白名单（面板可改）；危险工具即使写进来也会被拒 |
 | `continueText*` | 内置中文 | 插件替你发出去的那几句“请继续”提示词，可以自己改 |
-
-完整默认参数见 [`lib/engine.mjs`](./lib/engine.mjs) 里的 `DEFAULT_CONFIG`。
 
 ## 使用前要知道的限制
 
 - **重启软件不会接着跑旧对话**：如果你把 Antigravity 关掉重开，之前还没跑完的旧对话不会自动接续。
 - **冷却等待会占住结束阶段**：断网等待或出错冷却期间，那轮对话状态会暂时停在收尾中（最长默认 100 秒）。
 - **死循环护卫是“提醒”不是“强制掐断”**：它会在下一次对话里提醒 AI 换个方法，不会强行中止当前生成。
+- **CDP 连接需要调试端口**：`↻` 按钮和自动放行都依赖 Antigravity 用调试端口启动（由 `scripts/install.mjs` 加好）。没有它时，自动放行会“安全失败”地继续弹卡，按钮也不会出现。
 - **目前只在 Windows 上做过完整测试**：其他系统原理相同，但没有实机跑过。
-- **工具栏 `↻` 按钮会随软件更新失效**：Antigravity 每次大版本更新后，如果发现 `↻` 按钮没了，再双击一次 `install-toolbar-button.cmd` 即可。
 
 ## 自测脚本（给开发者看）
 

@@ -33,7 +33,7 @@ try {
   const s = await j("/api/state");
   check("state: sessions/mode/stats/log", s.sessions.length === 1 && s.sessions[0].mode === "loop" && s.stats.errorRetries === 2 && s.log.length === 1 && s.config.enabled === true);
   const idx = await (await fetch(base + "/")).text();
-  check("index.html served", idx.includes("Auto Continue 控制台") && idx.includes("/api/config"));
+  check("index.html served", idx.includes("AGY-Auto-Continue 控制台") && idx.includes("/api/config"));
   const c = await j("/api/config", { loopStopMarker: "<<<TASK COMPLETE>>>", maxConsecutive: 5, enabled: "garbage" });
   check("config: typed save, invalid ignored", c.changed === true && c.state.config.loopStopMarker === "<<<TASK COMPLETE>>>" && c.state.config.maxConsecutive === 5 && c.state.config.enabled === true);
   const disk = JSON.parse(fs.readFileSync(cfgFile, "utf8"));
