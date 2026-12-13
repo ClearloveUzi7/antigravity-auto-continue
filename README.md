@@ -28,7 +28,7 @@ This release is mostly about **making it usable and safe for everyone, not just 
 - **Auto-approving permission cards is now per project / per session, and safe by default.** You pick which project (or single session) may auto-approve; everything else keeps prompting. Only a fixed whitelist of read-only / interactive tools is ever approved, and only **once** per request.
 - **You can edit that whitelist from the dashboard, but dangerous tools are hard-blocked.** Terminal, file writes, Git, hooks and credential tools are refused even if you type them into the whitelist.
 - **Errors and offline are handled gracefully.** When the network drops it waits without burning retries, and it backs off 20s → 40s → 80s instead of hammering.
-- **The dashboard is easier to navigate.** Projects fold open to their live sessions, sessions are searchable, and the UI is bilingual.
+- **The dashboard is easier to navigate.** Projects fold open to their live sessions, sessions are searchable, titles fall back so anonymous sessions are still identifiable, and the UI is bilingual.
 
 **The goal:** install it, forget it — it keeps long tasks moving without you babysitting, and it never silently approves something risky.
 
@@ -42,18 +42,51 @@ The dashboard refreshes every 5 seconds. Every setting can be changed there, eac
 
 ## Features
 
-- **Resume on transient errors**: timeouts, connection resets, 5xx, 429 and so on. Permanent errors such as 401 / 403 are skipped instead of retried.
-- **Resume on limit hits**: when output is cut off by a token or invocation limit, it continues from where it stopped.
-- **Resume silent turns**: when the model produced only internal reasoning and no visible reply or tool call, it is asked to continue.
-- **Cooldown and backoff**: consecutive resumes in one session back off 20s → 40s → 80s, 3 times by default. Any message from you resets the count.
+### Keeping stalled sessions moving (the core)
+
+- **Resume on transient errors**: timeouts, connection resets, 5xx, 429 and so on. Permanent errors such as 401 / 403, bad credentials, out-of-balance/billing, unknown model, context overflow and invalid request are **skipped instead of retried** — retrying them would only waste time.
+- **Add your own retryable errors**: `retryableErrorPatterns` lets you list extra substrings that should always be treated as retryable.
+- **Resume truncated output**: when output is cut off by a token or invocation limit, it continues from where it stopped without redoing finished work.
+- **Resume silent turns**: when the model produced only internal reasoning and no visible reply or tool call, it is asked to speak or act.
+- **Cooldown and backoff, not hammering**: consecutive resumes in one session back off 20s → 40s → 80s (capped by `backoffMaxMs`), 3 times by default. Any message from you resets the count.
 - **Suspend while offline**: when the network is down it waits without spending retries, and resumes when the network is back.
-- **Autonomous loop**: `/auto-continue loop` keeps a session going even after normal completion, until it writes the completion marker or reaches the iteration cap.
+- **Autonomous loop**: `/auto-continue loop` (or `resumeCompletedTurns`) keeps a session going even after normal completion, until it writes the completion marker or reaches the iteration cap.
 - **Idempotency guard**: the resume message says whether "the previous tool call finished / may not have finished", so work is not repeated.
 - **Loop guard**: when the same tool is called with the same arguments over and over, or the same output repeats, the model is told to change approach.
-- **Auto-confirm permission cards (opt-in, per project / session)**: choose which projects (or single sessions) may auto-approve. Only a fixed whitelist of read-only / interactive tools is approved, only **once** per request, and **never** for file / terminal / Git / hook / credential tools. The project list shows only projects with live sessions; archived ones are hidden.
-- **Editable whitelist + hard denylist**: edit the whitelist in the dashboard; dangerous tools are refused even if listed (three-layer check: engine → supervisor → responder).
-- **Dashboard**: three entry points (native side pane, MCP tool, toolbar `↻` button), and the service starts itself.
-- **Bilingual UI**: the dashboard follows your system language (English or Chinese) and has a manual switch in the top-right corner that is remembered.
+- **Per-session control**: `/auto-continue status | loop | on | off`, stored per conversation, so one session can loop while others stay in plain recovery mode.
+- **Fully editable prompts**: every resume message is a template (`continueText*`) with placeholders — rewrite them in your own words, including English.
+
+### Auto-confirm permission cards (opt-in, per project / per session)
+
+- **Choose the scope**: `all` project areas, or `selected` — only the projects (or single sessions) you tick. Everything else keeps prompting.
+- **Fixed read-only whitelist**: only the tools in `autoConfirmTools` are ever approved. The default is 6 safe tools: `manage_task`, `search_web`, `update_focus`, `update_steps`, `invoke_subagent`, `send_message`.
+- **ONCE only**: approval uses `scope: 1` — there is no "always allow" or persistent grant.
+- **Hard denylist (fail-closed)**: terminal/command, file write/edit/delete, Git, hook and credential/secret tools are refused **even if you type them into the whitelist**. Enforced in three layers (engine → supervisor → in-page responder).
+- **Editable whitelist** straight from the dashboard — no need to hand-edit `config.json`.
+- **Only live projects**: the project list shows projects with active sessions; archived ones are hidden.
+- **Fails closed without CDP**: if the debug connection is unavailable, it keeps prompting instead of approving blindly.
+
+### The runtime `↻` button
+
+- Injected at runtime over CDP, sitting next to the model picker; located by the picker's `aria-label` (`Select model, …`), so it works with **any** model, including custom ones mounted by other tools.
+- It never touches `app.asar`, so it **survives Antigravity upgrades** — no repacking, no reinstall.
+- It re-injects itself after page navigation and after React re-renders, so it does not vanish mid-session.
+- Clicking it opens the dashboard as a draggable floating panel (Esc to close).
+
+### Dashboard
+
+- **Three entry points**: native side pane, the `↻` button, and the MCP tool `open_auto_continue_ui`.
+- **Starts itself** (fixed port 18797) — nothing to launch by hand. Refreshes every 5 seconds.
+- **Tabs**: Status, Today's stats, Sessions, Settings, Decision log, and Auto-confirm.
+- **Sessions**: searchable by title / project / id; each row shows project name + time + step count. Titles fall back `title → preview → chapter title → short id`, so sessions the app never named are still identifiable.
+- **Projects fold open** to their live sessions.
+- **Per-session actions**: switch a single session's mode, reset its counters, reset stats, and change every setting (auto-backed up to `config.json.bak`).
+
+### Safety & privacy
+
+- The dashboard binds to `127.0.0.1` and gates `/api/*` behind a per-run token + origin check.
+- Your `config.json` (local settings, project paths) is git-ignored; only the clean `config.example.json` is published.
+- Everything runs locally — no telemetry; the only outbound lookup is a DNS probe used to detect whether you are offline.
 
 ## Install
 
@@ -69,6 +102,12 @@ git clone https://github.com/ClearloveUzi7/antigravity-auto-continue \
 ```
 
 Then restart Antigravity. On Windows the path is `%USERPROFILE%\.gemini\config\plugins\auto-continue`.
+
+For the `↻` button and auto-confirm to attach over CDP, run the one-time installer once (it adds the debug flag to the Antigravity shortcut, with a backup that `scripts/uninstall.mjs` can roll back):
+
+```bash
+node scripts/install.mjs
+```
 
 ## Quick start
 
@@ -108,13 +147,7 @@ Older versions grafted this button into the app by repacking `app.asar` and depe
 - It finds the model picker by its `aria-label` (`Select model, …`) instead of a hard-coded model-name list, so it works with **any** model, including custom ones mounted by other tools.
 - It re-injects itself after navigation and after React re-renders, so it does not vanish mid-session.
 
-**One-time setup** (needed only so the plugin can attach over CDP): run the installer once to add the debugging flag to the Antigravity shortcut.
-
-```bash
-node scripts/install.mjs
-```
-
-After that, just use the app. If the button is ever missing, the other two ways to open the dashboard (side pane / MCP tool) still work, and `node scripts/doctor.mjs` will tell you what is off.
+If the button is ever missing, the other two ways to open the dashboard (side pane / MCP tool) still work, and `node scripts/doctor.mjs` will tell you what is off.
 
 ## Configuration
 
@@ -127,15 +160,28 @@ After that, just use the app. If the button is ever missing, the other two ways 
 | `resumeCompletedTurns` | `false` | Default session mode: `false` = failure recovery only, `true` = autonomous loop |
 | `loopMaxIterations` | `0` | Iteration cap for the autonomous loop, 0 = unlimited |
 | `loopStopMarker` | `""` | Completion marker |
+| `guardTools` | `true` | Idempotency guard (tell the model whether the last tool finished) |
+| `loopGuard` | `true` | Loop guard (nudge the model when it repeats itself) |
+| `injectSessionHint` | `true` | Inject a short `/auto-continue` usage hint into new sessions |
+| `verbose` | `true` | Write `auto-continue.log` |
 | `graceMs` | `3000` | Wait before resuming |
-| `cooldownMs` / `backoffFactor` / `backoffMaxMs` | `20000` / `2` / `300000` | Cooldown and backoff |
+| `cooldownMs` / `backoffFactor` / `backoffMaxMs` | `20000` / `2` / `300000` | Cooldown and exponential backoff |
 | `maxConsecutive` | `3` | Maximum consecutive resumes |
 | `classify` | `true` | Only retry transient errors |
+| `retryableErrorPatterns` | `""` | Extra substrings to always treat as retryable (one per line) |
 | `pauseWhenOffline` | `true` | Suspend while offline |
-| `guardTools` / `loopGuard` | `true` / `true` | Idempotency guard / loop guard |
-| `autoConfirm` / `autoConfirmMode` | `true` / `selected` | Auto-approve permission cards; `selected` = only the projects/sessions you pick |
-| `autoConfirmTools` | 6 read-only tools | Whitelist (editable in the dashboard); dangerous tools are refused even if listed |
-| `continueText*` | Built-in Chinese | Wording of the resume messages; editable, so you can write them in English |
+| `offlineCheckMs` / `offlineMaxWaitMs` | `15000` / `300000` | How often to re-check the network / how long to wait at most |
+| `hookBudgetMs` | `100000` | Max time a Stop phase may spend waiting (must stay under the hook timeout) |
+| `loopToolRepeat` | `5` | Repeated tool+args hits before the loop guard nudges |
+| `loopRepeatText` | `4` | Repeated identical outputs before the loop guard nudges |
+| `loopGuardRewarnAfter` | `5` | Turns before re-warning after a loop hint |
+| `continueText*` | Built-in Chinese | Wording of the resume messages (templates with placeholders; rewrite in English if you like) |
+| `autoConfirm` | `true` | Auto-approve permission cards (whitelist only) |
+| `autoConfirmMode` | `selected` | `all` = every project area, `selected` = only the projects/sessions you pick |
+| `autoConfirmProjects` | `[]` | Project folder URIs allowed to auto-approve (in `selected` mode) |
+| `autoConfirmSessions` | `[]` | Individual conversation ids allowed to auto-approve (finer than projects; additive) |
+| `autoConfirmTools` | 6 read-only tools | Whitelist, editable in the dashboard; dangerous tools are refused even if listed |
+| `autoConfirmSubmit` | `true` | Legacy DOM-clicker compat flag (unused by the current CDP architecture) |
 
 ## Known limitations
 
@@ -143,6 +189,7 @@ After that, just use the app. If the button is ever missing, the other two ways 
 - **Hooks block**: cooldown and offline waits hold the Stop phase, up to `hookBudgetMs` (100 seconds by default).
 - **The loop guard nudges rather than interrupts**: it injects a hint telling the model to change approach; it does not force-stop the turn.
 - **CDP attachment needs the debug flag**: the `↻` button and auto-confirm rely on Antigravity being launched with the debugging port (added by `scripts/install.mjs`). Without it, auto-confirm fails closed (keeps prompting) and the button is absent.
+- **No automatic model failover**: this release does not switch to a backup model when one keeps failing; it resumes / retries the same session. (Planned separately.)
 - Only verified on Windows. Hook behaviour should be the same on other platforms, but there is no test data for them.
 
 ## Tests
